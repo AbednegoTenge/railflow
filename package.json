@@ -1,0 +1,13 @@
+{
+  "name": "railflow",
+  "private": true,
+  "description": "Repo-wide tooling. Each service has its own package.json.",
+  "scripts": {
+    "lint": "biome ci services web",
+    "format": "biome format --write services web",
+    "lint:fix": "biome check --write services web"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}

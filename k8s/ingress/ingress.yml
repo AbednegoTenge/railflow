@@ -1,0 +1,40 @@
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: railflow
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: railflow.local
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend: {
+          service: { name: web-passenger, port: { number: 8080 }}
+        }
+  - host: admin.railflow.local
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend: {
+          service: { name: web-admin, port: { number: 8080 }}
+        }
+  - host: staff.railflow.local
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend: {
+          service: { name: web-staff, port: { number: 8080 }}
+        }
+  - host: api.railflow.local
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend: {
+          service: { name: api-gateway-service, port: { number: 8080 }}
+        }

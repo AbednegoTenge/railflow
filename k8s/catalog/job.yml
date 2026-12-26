@@ -1,0 +1,19 @@
+
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-migrate
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: abednegotenge/railflow:catalog-service-dev
+          command: ["sh", "-c", "node dist/migrate-cli.js && node dist/seed.js"]
+          envFrom:
+            - configMapRef: { name: shared-config }
+            - secretRef: { name: shared-secret }
+            - secretRef: { name: catalog-secret }

@@ -1,0 +1,9 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+        args: [--allow-multiple-documents]   # k8s files often have several docs split by ---
+      - id: detect-private-key               # blocks committing .pem keys by accident
+      - id: end-of-file-fixer
+      - id: trailing-whitespace

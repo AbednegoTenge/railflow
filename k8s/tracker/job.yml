@@ -1,0 +1,19 @@
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tracking-migrate
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: migrate
+        image: abednegotenge/railflow:tracking-service-dev
+        args: ["migrate"]
+        envFrom:
+          - configMapRef: { name: shared-config }
+          - configMapRef: { name: tracking-config }
+          - secretRef: { name: shared-secret }
+          - secretRef: { name: tracking-secret }

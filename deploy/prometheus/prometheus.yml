@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: railflow
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - api-gateway:8080
+          - auth-service:3001
+          - catalog-service:3002
+          - booking-service:3003
+          - payment-service:3004
+          - ticket-service:3005
+          - notification-service:3006
+          - tracking-service:3007
+          - train-simulator:3008

@@ -1,0 +1,43 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ticket
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: ticket
+  template:
+    metadata:
+      labels:
+        app: ticket
+    spec:
+      containers:
+      - name: ticket-microservice
+        image: abednegotenge/railflow:ticket-service-dev
+        envFrom:
+          - configMapRef: { name: shared-config }
+          - configMapRef: { name: ticket-config }
+          - secretRef: { name: shared-secret }
+          - secretRef: { name: ticket-secret }
+        resources:
+          requests:
+            memory: "192Mi"
+            cpu: "100m"
+          limits:
+            memory: "384Mi"
+            cpu: "500m"
+        readinessProbe: {
+          httpGet: { path: /readyz, port: 3005 }
+        }
+        livenessProbe: {
+          httpGet: { path: /healthz, port: 3005 }
+        }
+        ports:
+        - containerPort: 3005

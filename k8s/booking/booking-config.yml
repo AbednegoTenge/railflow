@@ -1,0 +1,10 @@
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: booking-config
+data:
+  PORT: "3003"
+  CATALOG_SERVICE_URL: http://catalog-service:3002
+  SEAT_HOLD_SECONDS: "600"
+  BOOKING_PAYMENT_MINUTES: "10"

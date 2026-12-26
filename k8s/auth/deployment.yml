@@ -1,0 +1,43 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: auth
+  template:
+    metadata:
+      labels:
+        app: auth
+    spec:
+      containers:
+      - name: auth-microservice
+        image: abednegotenge/railflow:auth-service-dev
+        envFrom:
+          - configMapRef: { name: shared-config }
+          - configMapRef: { name: auth-config }
+          - secretRef: { name: shared-secret }
+          - secretRef: { name: auth-secret}
+        resources:
+          requests:
+            memory: "192Mi"
+            cpu: "100m"
+          limits:
+            memory: "384Mi"
+            cpu: "300m"
+        readinessProbe: {
+          httpGet: { path: /readyz, port: 3001}
+        }
+        livenessProbe: {
+          httpGet: { path: /healthz, port: 3001}
+        }
+        ports:
+        - containerPort: 3001

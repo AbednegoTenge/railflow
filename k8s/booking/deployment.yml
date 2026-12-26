@@ -1,0 +1,43 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-deployment
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: booking
+  template:
+    metadata:
+      labels:
+        app: booking
+    spec:
+      containers:
+      - name: booking-microservice
+        image: abednegotenge/railflow:booking-service-dev
+        envFrom:
+          - configMapRef: { name: shared-config }
+          - configMapRef: { name: booking-config}
+          - secretRef: { name: shared-secret }
+          - secretRef: { name: booking-secret }
+        readinessProbe: {
+          httpGet: { path: /readyz, port: 3003}
+        }
+        livenessProbe: {
+          httpGet: { path: /healthz, port: 3003}
+        }
+        resources:
+          requests:
+            memory: "192Mi"
+            cpu: "100m"
+          limits:
+            memory: "384Mi"
+            cpu: "500m"
+        ports:
+        - containerPort: 3003

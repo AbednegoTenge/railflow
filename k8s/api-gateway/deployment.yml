@@ -1,0 +1,42 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+      - name: api-gateway-microservice
+        image: abednegotenge/railflow:api-gateway-dev
+        envFrom:
+          - configMapRef: { name: shared-config }
+          - configMapRef: { name: api-gateway-config }
+          - secretRef: { name: shared-secret }
+        resources:
+          requests:
+            memory: "192Mi"
+            cpu: "100m"
+          limits:
+            memory: "384Mi"
+            cpu: "500m"
+        readinessProbe: {
+          httpGet: { path: /readyz, port: 8080 }
+        }
+        livenessProbe: {
+          httpGet: { path: /healthz, port: 8080 }
+        }
+        ports:
+        - containerPort: 8080

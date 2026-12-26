@@ -1,0 +1,42 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-deployment
+spec:
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: catalog
+  template:
+    metadata:
+      labels:
+        app: catalog
+    spec:
+      containers:
+      - name: catalog-microservice
+        image: abednegotenge/railflow:catalog-service-dev
+        envFrom:
+          - configMapRef: { name: shared-config }
+          - configMapRef: { name: catalog-config }
+          - secretRef: { name: shared-secret }
+          - secretRef: { name: catalog-secret }
+        readinessProbe: {
+          httpGet: { path: /readyz, port: 3002 }
+        }
+        livenessProbe: {
+          httpGet: { path: /healthz, port: 3002 }
+        }
+        resources:
+          requests:
+            memory: "192Mi"
+            cpu: "100m"
+          limits:
+            memory: "384Mi"
+            cpu: "500m"
+        ports:
+        - containerPort: 3002

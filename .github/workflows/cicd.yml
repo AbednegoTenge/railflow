@@ -1,0 +1,123 @@
+
+name: production-cicd
+
+on:
+    push:
+        branches: [main]
+
+    pull_request:
+        branches: [main]
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    IMAGE_REPO: abednegotenge/railflow
+
+
+jobs:
+    # work out which services changed
+    changes:
+        runs-on: ubuntu-latest
+        outputs:
+            services: ${{ steps.filter.outputs.changes }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dorny/paths-filter@v3
+              id: filter
+              with:
+                filters: |
+                    api-gateway: services/api-gateway/**
+                    auth-service: services/auth-service/**
+                    booking-service: services/booking-service/**
+                    catalog-service: services/catalog-service/**
+                    notification-service: services/notification-service/**
+                    payment-service: services/payment-service/**
+                    ticket-service: services/ticket-services/**
+                    tracking-service: service/tracking-services/**
+                    train-simulator: services/train-simulator/**
+                    web-passenger: web/web-passenger/**
+                    web-admin: web/web-admin/**
+                    web-staff: web/web-staff/**
+
+    lint:
+        needs: changes
+        if: needs.changes.outputs.services != '[]'
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                service: ${{ fromJSON(needs.changes.outputs.services )}}
+        env:
+            DIR: ${{ startswith(matrix.service, 'web-') && 'web' || 'services'}}/${{ matrix.service }}
+        steps:
+            - uses: actions/checkout@v4
+            - if: hashFiles(format('{0}/package.json', env.DIR)) != ''
+              uses: actions/setup-node@v4
+              with:
+                node-version: "20"
+                cache: npm
+                cache-dependency-path: package-lock.json
+            - if: hashFiles(format('{0}/package.json', env.DIR)) != ''
+              name: Biome (lint + format check)
+              run: |
+                npm ci
+                npx biome ci "$DIR"
+
+            - if: hashFiles(format('{0}/go.mod', env.DIR)) != ''
+              name: gofmt + go vet
+              working-directory: ${{env.DIR}}
+              run: |
+                unformatted=${gofmt -l .}
+                if [ -n "$unformatted" ]; then echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; fi
+                go vet ./..
+
+    build-push:
+        needs: [changes, lint]
+        if: github.event_name == 'push' && needs.changes.outputs.services != '[]'
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                service: ${{ fromJson(needs.changes.outputs.services) }}
+        env:
+            DIR: ${{ startsWith(matrix.service, 'web-') && 'web' || 'services'}}/${{matrix.service}}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: docker/setup-buildx-action@v3
+            - uses: docker/login-action@v3
+              with:
+                username: ${{ secrets.DOCKERHUB_USERNAME }}
+                password: ${{ secrets.DOCKERHUB_TOKEN }}
+            - name: short commit SHA
+              run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+            - name: Build Image
+              uses: docker/build-push-action@v6
+              with:
+                context: ${{env.DIR}}
+                load: true
+                tags: |
+                    ${{ env.IMAGE_REPO }}:${{ matrix.service }}-${{ env.SHORT_SHA }}
+                    ${{ env.IMAGE_REPO }}:${{ matrix.service }}-latest
+                cache-from: type=gha, scope=${{matrix.service}}
+                cache-to: type=gha,mode=max,scope=${{matrix.service}}
+
+            - name: Trivy scan
+              uses: aquasecurity/trivy-action@0.35.0
+              with:
+                image-ref: ${{ env.IMAGE_REPO }}:${{ matrix.service }}-${{ env.SHORT_SHA }}
+                severity: HIGH,CRITICAL
+                ignore-unfixed: true
+                exit-code: 1
+
+            - name: Push image
+              uses: docker/build-push-action@v6
+              with:
+                context: ${{env.DIR}}
+                push: true
+                tags: |
+                    ${{ env.IMAGE_REPO }}:${{ matrix.service }}-${{ env.SHORT_SHA }}
+                    ${{ env.IMAGE_REPO }}:${{ matrix.service }}-latest
+                cache-from: type=gha,scope=${{matrix.service}}

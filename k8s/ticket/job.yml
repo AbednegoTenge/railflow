@@ -1,0 +1,19 @@
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ticket-migrate
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: migrate
+        image: abednegotenge/railflow:ticket-service-dev
+        command: ["node", "dist/migrate-cli.js"]
+        envFrom:
+          - configMapRef: { name: shared-config }
+          - configMapRef: { name: ticket-config }
+          - secretRef: { name: shared-secret }
+          - secretRef: { name: ticket-secret }

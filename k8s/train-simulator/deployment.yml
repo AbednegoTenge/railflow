@@ -1,0 +1,38 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: train-simulator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: train-simulator
+  template:
+    metadata:
+      labels:
+        app: train-simulator
+    spec:
+      containers:
+      - name: train-simulator-microservice
+        image: abednegotenge/railflow:train-simulator-dev
+        envFrom:
+          - configMapRef: { name: train-simulator-config }
+          - secretRef: { name: shared-secret }
+        resources:
+          requests:
+            memory: "16Mi"
+            cpu: "10m"
+          limits:
+            memory: "64Mi"
+            cpu: "100m"
+        livenessProbe: {
+          httpGet: { path: /healthz, port: 3008 }
+        }
+        readinessProbe: {
+          httpGet: { path: /readyz, port: 3008 }
+        }
+        ports:
+        - containerPort: 3008

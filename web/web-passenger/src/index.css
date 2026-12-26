@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #ecf7f2;
+  --color-brand-100: #d0ede0;
+  --color-brand-200: #a3dbc3;
+  --color-brand-300: #6ac19f;
+  --color-brand-400: #38a27b;
+  --color-brand-500: #1d8662;
+  --color-brand-600: #136b4e;
+  --color-brand-700: #0f5640;
+  --color-brand-800: #0b3d2e;
+  --color-brand-900: #072a20;
+  --color-gold-300: #fcd96a;
+  --color-gold-400: #f8c83a;
+  --color-gold-500: #f2b705;
+  --color-gold-600: #c99600;
+  --color-ink: #0f172a;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -4px rgb(15 23 42 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 32px -8px rgb(15 23 42 / 0.18);
+  --animate-fade-up: fade-up 0.35s ease-out both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-slate-50 text-ink; font-feature-settings: "cv11", "ss01"; }
+  ::selection { @apply bg-brand-200; }
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+.maplibregl-ctrl-attrib { font-size: 10px; }
