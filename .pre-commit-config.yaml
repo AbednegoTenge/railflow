@@ -7,3 +7,9 @@ repos:
       - id: detect-private-key               # blocks committing .pem keys by accident
       - id: end-of-file-fixer
       - id: trailing-whitespace
+
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint

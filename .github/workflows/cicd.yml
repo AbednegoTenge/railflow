@@ -69,9 +69,9 @@ jobs:
               name: gofmt + go vet
               working-directory: ${{env.DIR}}
               run: |
-                unformatted=${gofmt -l .}
+                unformatted=$(gofmt -l .)
                 if [ -n "$unformatted" ]; then echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; fi
-                go vet ./..
+                go vet ./...
 
     build-push:
         needs: [changes, lint]
