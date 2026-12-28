@@ -8,7 +8,6 @@ import { startEvents, stopEvents } from './platform/events';
 import { runMigrations } from './platform/migrate';
 import { redis } from './redis';
 
-
 void bootstrap(AppModule, {
   defaultPort: 3003,
   beforeListen: async () => {
@@ -22,5 +21,3 @@ void bootstrap(AppModule, {
     await closeDb();
   },
 });
-
-// testing cicd
