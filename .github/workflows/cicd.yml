@@ -15,6 +15,8 @@ concurrency:
 env:
     IMAGE_REPO: abednegotenge/railflow
 
+permissions:
+    contents: read
 
 jobs:
     # work out which services changed
@@ -34,8 +36,8 @@ jobs:
                     catalog-service: services/catalog-service/**
                     notification-service: services/notification-service/**
                     payment-service: services/payment-service/**
-                    ticket-service: services/ticket-services/**
-                    tracking-service: service/tracking-services/**
+                    ticket-service: services/ticket-service/**
+                    tracking-service: services/tracking-service/**
                     train-simulator: services/train-simulator/**
                     web-passenger: web/web-passenger/**
                     web-admin: web/web-admin/**
@@ -66,6 +68,11 @@ jobs:
                 npx biome ci "$DIR"
 
             - if: hashFiles(format('{0}/go.mod', env.DIR)) != ''
+              uses: actions/setup-go@v6
+              with:
+                go-version-file: ${{ env.DIR }}/go.mod
+
+            - if: hashFiles(format('{0}/go.mod', env.DIR)) != ''
               name: gofmt + go vet
               working-directory: ${{env.DIR}}
               run: |
@@ -73,8 +80,39 @@ jobs:
                 if [ -n "$unformatted" ]; then echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; fi
                 go vet ./...
 
+    sonar:
+        name: Sonarqube scan and Quality gate
+        needs: changes
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                fetch-depth: 0
+
+            - uses: SonarSource/sonarqube-scan-action@v7
+              env:
+                SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+              with:
+                args: >
+                 -Dsonar.qualitygate.wait=true
+
+    trivy-deps:
+        needs: changes
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - name: Scan dependencies CVEs
+              uses: aquasecurity/trivy-action@0.35.0
+              with:
+                scan-type: 'fs'
+                scan-ref: '.'
+                scanners: 'vuln'
+                severity: 'HIGH,CRITICAL'
+                ignore-unfixed: true
+                exit-code: 1
+
     build-push:
-        needs: [changes, lint]
+        needs: [changes, lint, sonar, trivy-deps]
         if: github.event_name == 'push' && needs.changes.outputs.services != '[]'
         runs-on: ubuntu-latest
         strategy:
@@ -101,10 +139,10 @@ jobs:
                 tags: |
                     ${{ env.IMAGE_REPO }}:${{ matrix.service }}-${{ env.SHORT_SHA }}
                     ${{ env.IMAGE_REPO }}:${{ matrix.service }}-latest
-                cache-from: type=gha, scope=${{matrix.service}}
+                cache-from: type=gha,scope=${{matrix.service}}
                 cache-to: type=gha,mode=max,scope=${{matrix.service}}
 
-            - name: Trivy scan
+            - name: Trivy scan image
               uses: aquasecurity/trivy-action@0.35.0
               with:
                 image-ref: ${{ env.IMAGE_REPO }}:${{ matrix.service }}-${{ env.SHORT_SHA }}
